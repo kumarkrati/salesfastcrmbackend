@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Agent {
+  id           String    @id @default(uuid())
+  name         String
+  phone        String?
+  email        String?   @unique
+  password     String?
+  deviceId     String?   @unique
+  simSlot      Int       @default(0)
+  active       Boolean   @default(true)
+  liveStatus   String    @default("offline")
+  lastActiveAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  calls        Call[]
+}
+
+model AppConfig {
+  key       String   @id
+  value     String
+  label     String?
+  updatedAt DateTime @updatedAt
+}
+
+model Call {
+  id             String    @id @default(uuid())
+  agentId        String
+  agent          Agent     @relation(fields: [agentId], references: [id])
+  phoneNumber    String
+  contactName    String?
+  duration       Int       @default(0)
+  direction      String    @default("outbound")
+  simSlot        Int       @default(0)
+  recordingUrl   String?
+  recordingPath  String?
+  transcription  String?
+  sentiment      Json?
+  leadScore      String?
+  summary        String?
+  status         String    @default("pending")
+  callStatus     String?   // Not Interested, Unreachable, Spoke will try app, etc.
+  followedUp     Boolean   @default(false)
+  followUpDate   DateTime? // scheduled follow-up date
+  comment        String?
+  rating         Int?      // 1-5 stars
+  shopType       String?   // kirana, clothing, shoe, stationary, bakery, cosmetics
+  interested     String?   // Lite, Premium, Ultra
+  calledAt       DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([agentId])
+  @@index([phoneNumber])
+  @@index([calledAt])
+  @@index([leadScore])
+  @@index([callStatus])
+  @@index([followUpDate])
+}
+
+model SheetEdit {
+  id        String   @id @default(uuid())
+  callId    String
+  field     String   // which column was edited
+  oldValue  String?
+  newValue  String?
+  editedBy  String   // agent name or "admin"
+  editedById String? // agent id if agent
+  createdAt DateTime @default(now())
+
+  @@index([callId])
+  @@index([editedBy])
+  @@index([createdAt])
+}
